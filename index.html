@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>批判性思维分析器 — 基于《学会提问》</title>
+<style>
+  :root {
+    --bg: #fafaf8;
+    --card: #fff;
+    --border: #e5e5e0;
+    --text: #2c2c2a;
+    --text-muted: #6b6b65;
+    --accent: #d4643c;
+    --accent-2: #3b82a0;
+    --good: #2d8a56;
+    --warn: #c4822a;
+    --bad: #c44040;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .container { max-width: 920px; margin: 0 auto; padding: 24px 20px 60px; }
+
+  header {
+    text-align: center;
+    padding: 40px 0 32px;
+  }
+  header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    color: #1a1a18;
+  }
+  header p {
+    font-size: 15px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  .input-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+  }
+  .input-section label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #444;
+  }
+  .input-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .input-row input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fafaf8;
+    transition: border-color .2s;
+  }
+  .input-row input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(212,100,60,.1);
+  }
+  textarea {
+    width: 100%;
+    min-height: 200px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    line-height: 1.7;
+    background: #fafaf8;
+    resize: vertical;
+    margin-bottom: 14px;
+    transition: border-color .2s;
+  }
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(212,100,60,.1);
+  }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all .15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #c05834; }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: #f5f5f0; }
+  .btn-demo { background: transparent; color: var(--accent-2); border: 1px solid var(--accent-2); }
+  .btn-demo:hover { background: rgba(59,130,160,.06); }
+
+  .status {
+    display: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  .status.info    { display: block; background: #eef5fa; color: var(--accent-2); }
+  .status.loading { display: block; background: #eef5fa; color: var(--accent-2); }
+  .status.error   { display: block; background: #fef2f2; color: var(--bad); }
+
+  .report { display: none; }
+  .report.visible { display: block; }
+
+  .score-bar-wrap {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .score-card {
+    flex: 1;
+    min-width: 160px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .score-card .label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .score-card .value { font-size: 42px; font-weight: 800; letter-spacing: -.02em; margin: 4px 0; }
+  .score-card .sub   { font-size: 12px; color: var(--text-muted); }
+  .score-card .meter {
+    height: 4px;
+    border-radius: 2px;
+    margin-top: 8px;
+    background: #eee;
+  }
+  .score-card .meter-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width .4s;
+  }
+  .score-good .value { color: var(--good); }
+  .score-good .meter-fill { background: var(--good); }
+  .score-warn .value { color: var(--warn); }
+  .score-warn .meter-fill { background: var(--warn); }
+  .score-bad  .value { color: var(--bad); }
+  .score-bad  .meter-fill { background: var(--bad); }
+
+  .block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 26px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  .block-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .block-header .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: #f0ede8;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .block-header h3 {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .block-header h3 .en {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+  .step-intro {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    line-height: 1.65;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: #fafaf6;
+    border-radius: 8px;
+    border-left: 3px solid #d5d5cc;
+  }
+  .step-intro strong { color: var(--accent); }
+
+  .finding {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.65;
+    margin-bottom: 8px;
+  }
+  .finding.info   { background: #f5f7fa; border-left: 3px solid #8899aa; }
+  .finding.good   { background: #f2faf5; border-left: 3px solid var(--good); }
+  .finding.warn   { background: #fef9f0; border-left: 3px solid var(--warn); }
+  .finding.bad    { background: #fef4f4; border-left: 3px solid var(--bad); }
+  .finding.highlight { background: #fff9f0; border-left: 3px solid var(--accent); }
+
+  .finding .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .finding .detail {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 2px 4px 2px 0;
+  }
+  .tag-fallacy { background: #fef4f4; color: var(--bad); }
+  .tag-evidence { background: #eef5fa; color: var(--accent-2); }
+  .tag-assumption { background: #fef9f0; color: var(--warn); }
+  .tag-good { background: #f2faf5; color: var(--good); }
+  .tag-neutral { background: #f5f5f0; color: #666; }
+
+  .verdict {
+    padding: 28px;
+    border-radius: 12px;
+    text-align: center;
+    margin-bottom: 28px;
+    border: 2px solid;
+  }
+  .verdict.reliable     { background: #f2faf5; border-color: var(--good); }
+  .verdict.questionable { background: #fef9f0; border-color: var(--warn); }
+  .verdict.unreliable   { background: #fef4f4; border-color: var(--bad); }
+  .verdict h2 { font-size: 24px; margin-bottom: 8px; }
+  .verdict p  { font-size: 14px; color: var(--text-muted); max-width: 560px; margin: 0 auto; line-height: 1.7; }
+  .verdict .verdict-detail {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+    text-align: left;
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.6;
+  }
+  .verdict.reliable h2     { color: var(--good); }
+  .verdict.questionable h2 { color: var(--warn); }
+  .verdict.unreliable h2   { color: var(--bad); }
+
+  .summary-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  .summary-block h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+  .summary-block ul {
+    list-style: none;
+    padding: 0;
+  }
+  .summary-block li {
+    padding: 7px 0;
+    font-size: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .summary-block li .bullet {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+  .bullet-good { background: var(--good); }
+  .bullet-warn { background: var(--warn); }
+  .bullet-bad  { background: var(--bad); }
+  .bullet-info { background: #8899aa; }
+
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-muted);
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 8px 0 14px;
+  }
+
+  .thinking-mode-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 600px) {
+    .container { padding: 12px 12px 40px; }
+    header h1 { font-size: 22px; }
+    .input-row { flex-direction: column; }
+    .score-bar-wrap { flex-direction: column; }
+    .block { padding: 18px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>批判性思维分析器</h1>
+  <p>基于 M. Neil Browne & Stuart M. Keeley《学会提问》（Asking the Right Questions, 12th Edition）的 11 步论证分析框架</p>
+</header>
+
+<div class="input-section">
+  <label for="urlInput">文章 / 新闻链接（可选）</label>
+  <div class="input-row">
+    <input id="urlInput" type="url" placeholder="https://... 输入链接后点击「抓取」尝试获取内容">
+    <button class="btn btn-secondary" id="fetchBtn">抓取</button>
+  </div>
+
+  <label for="contentInput">或直接粘贴文本内容</label>
+  <textarea id="contentInput" placeholder="在此粘贴你要分析的文章、新闻、论证段落...
+
+支持：新闻报道、评论文章、书籍摘要、社交媒体帖子等任何包含论证的文本。
+
+最少 200 字以获得最佳分析效果。"></textarea>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" id="analyzeBtn">开始分析</button>
+    <button class="btn btn-demo" id="demoBtn">加载示例</button>
+    <button class="btn btn-secondary" id="clearBtn">清空</button>
+  </div>
+  <div class="status" id="status"></div>
+</div>
+
+<div class="report" id="report"></div>
+
+</div>
+
+<script>
+// =====================================================================
+// 批判性思维框架 — 基于《学会提问》(Asking the Right Questions)
+// =====================================================================
+
+const FRAMEWORK = {
+  name: "学会提问 · 11步批判性思维框架",
+  author: "M. Neil Browne & Stuart M. Keeley",
+  edition: "第12版",
+
+  // 每个步骤的详细介绍（来源于书中各章节的核心教学内容）
+  steps: [
+    {
+      id: 1,
+      name: "论题与结论",
+      en: "Issue & Conclusion",
+      intro: "在分析任何论证之前，必须先找到<strong>论题</strong>（作者在讨论什么问题）和<strong>结论</strong>（作者希望我们相信什么）。论题分为两类：<strong>描述性论题</strong>（世界是怎样的？）和<strong>规定性论题</strong>（世界应该怎样？）。如果找不到结论，那这篇文章就只是信息的堆砌而非论证。作者的结论通常出现在文章的开头或结尾，标志词包括「因此」「所以」「由此可见」「我认为」等。",
+      desc: "作者讨论的核心问题是什么？他的结论是什么？"
+    },
+    {
+      id: 2,
+      name: "理由",
+      en: "Reasons",
+      intro: "理由是支持结论的陈述。<strong>结论 + 理由 = 论证</strong>。没有理由支持的结论只是「纯观点」而非「论证」。一个好的论证，理由必须与结论逻辑相关且数量充足。当你在阅读时，不断问自己：「作者为什么相信这个结论？」答案就是理由。注意区分<strong>理由</strong>（why the conclusion is true）和<strong>证据</strong>（how we know the reason is true）。",
+      desc: "支持结论的理由有哪些？是否充分且与结论逻辑相关？"
+    },
+    {
+      id: 3,
+      name: "歧义词句",
+      en: "Ambiguity",
+      intro: "论证中关键词语的含义往往不像表面看起来那么清晰。同一个词（如「自由」「公平」「效率」）在不同人心中有不同的理解。作者可能利用这种模糊性来让读者自行填入有利含义。<strong>只有理解了关键词语的确切含义，才能判断论证是否成立。</strong>当你读到抽象词汇时，问自己：「这个词在这里到底是什么意思？能否替换成更具体的表述？」",
+      desc: "关键词或短语是否有多种含义？是否被刻意模糊使用？"
+    },
+    {
+      id: 4,
+      name: "价值观假设",
+      en: "Value Assumptions",
+      intro: "在所有规定性论证（关于「应该怎样」的论证）中，作者都持有某些<strong>价值观偏好</strong>。这些价值观假设是作者认为理所当然、无需明说的价值排序。例如：个人自由 vs 集体秩序、效率 vs 公平、短期利益 vs 长期可持续。<strong>识别价值观假设的关键</strong>是问：「作者把什么价值排在更优先的位置？是否有其他同样合理的价值排序？」",
+      desc: "作者持有什么样的价值观预设？这些预设如何影响论证？"
+    },
+    {
+      id: 5,
+      name: "描述性假设",
+      en: "Descriptive Assumptions",
+      intro: "描述性假设是作者对「世界是怎样的」持有的未明说信念。它们是连接理由和结论的<strong>隐藏桥梁</strong>——如果这些假设不成立，即使理由为真，结论也无法从理由中推出。常见的描述性假设包括：「过去发生的未来还会发生」「A 和 B 之间存在因果关系」「人们的行为是理性的」。<strong>找出描述性假设的方法</strong>：假设结论不成立，然后看理由是否还能成立。",
+      desc: "作者对「世界是怎样的」有何未明说的假设？"
+    },
+    {
+      id: 6,
+      name: "逻辑谬误",
+      en: "Fallacies",
+      intro: "逻辑谬误是论证中的<strong>推理错误</strong>。它们常常伪装成合理的论证，利用情感、偏见或误导性的推理来让读者接受结论。常见的谬误包括：人身攻击（攻击人而非论证）、滑坡谬误（夸大因果链）、假两难（只给两个选项）、诉诸情感/权威/大众、以偏概全、稻草人谬误（歪曲对方观点再攻击）、循环论证、转移话题等。<strong>识别谬误的关键</strong>是问自己：「这个理由真的能推出这个结论吗？」",
+      desc: "推理中是否存在常见的逻辑谬误？"
+    },
+    {
+      id: 7,
+      name: "证据质量",
+      en: "Evidence Quality",
+      intro: "当作者用事实性声明来支持理由时，这些声明需要证据。但<strong>并非所有证据都一样可靠</strong>。证据类型从弱到强大致排列：个人经历 → 个案举例 → 他人证言 → 个人观察 → 类比论证 → 权威观点 → 研究数据。评估证据时要问：证据来源是否可信？样本是否足够大且具有代表性？调查或实验方法是否严谨？是否存在利益冲突？<strong>关键原则：证据的说服力取决于它的质量，而非数量。</strong>",
+      desc: "所引证据的类型和质量如何？是否可信？"
+    },
+    {
+      id: 8,
+      name: "替代原因",
+      en: "Rival Causes",
+      intro: "当作者声称「A 导致 B」时，我们需要问：<strong>是否还有其他原因可以解释 B？</strong>很多事件的发生是多种原因共同作用的结果，但作者往往只强调其中一个。常见的替代原因包括：相关不等于因果（可能是巧合、反向因果、或第三方共同原因）；「后此谬误」（因为 A 先发生、B 后发生，就说 A 导致 B）；选择偏差（比较的两组本身就不同）。<strong>寻找替代原因能帮助我们避免过早接受单一因果解释。</strong>",
+      desc: "是否存在其他可以解释该现象的替代原因？"
+    },
+    {
+      id: 9,
+      name: "统计陷阱",
+      en: "Deceptive Statistics",
+      intro: "统计数据看似客观，但<strong>可以被精心选择或呈现来误导读者</strong>。常见的统计陷阱：使用平均数掩盖极端值（应同时关注中位数和分布）；不提供对比基准（「增长了 30%」——从什么基数？）；混淆相关与因果；使用不明确或不具代表性的样本；改变测度口径使数据看起来更好。<strong>面对统计数字时，永远问：「这个数字是怎么得出来的？有哪些数据没有被展示？」</strong>",
+      desc: "引用的数据和统计是否存在误导性？"
+    },
+    {
+      id: 10,
+      name: "遗漏信息",
+      en: "Omitted Information",
+      intro: "<strong>任何论证都不可能是完整的。</strong>作者出于篇幅、立场或利益考量，会有意无意地省略一些关键信息。不完整的信息就像一幅缺了重要部分的拼图——你看到的画面可能严重失真。常见的遗漏包括：反对意见、研究的局限性、方案的成本和副作用、作者的背景和利益关联。<strong>批判性思考者的核心习惯</strong>：在读完任何论证后，问「我还需要知道什么才能做出更好的判断？」",
+      desc: "有哪些重要的信息被省略了？"
+    },
+    {
+      id: 11,
+      name: "合理结论",
+      en: "Reasonable Conclusions",
+      intro: "即使理由充分、证据可靠，<strong>同一组理由也可能支持多个不同的结论</strong>。二元思维（非对即错）是批判性思维的大敌。大多数复杂问题不存在唯一「正确」的答案，而是存在多种合理的结论，区别在于成立的条件、适用范围和确定性程度。<strong>学会用「条件句」表达结论</strong>（「如果……那么……」），而不是用绝对化的断言，这是批判性思维者与普通思考者的重要区别。",
+      desc: "除了作者的结论，还有哪些合理的替代结论？"
+    }
+  ],
+
+  fallacies: [
+    { id: "ad_hominem",    name: "人身攻击",   detail: "不针对论证本身，而是攻击提出论证的人（人品、动机、背景等）", pattern: /攻击.*人|抹黑|人品|动机揣测|你懂什么|别有用心|立场.*问题|配.*说/i },
+    { id: "slippery_slope", name: "滑坡谬误",   detail: "夸大一连串因果链的可能性，暗示第一步必然导致灾难性结果", pattern: /一旦.*就.*都|如果.*那么必然|一步.*步步|连锁反应.*必然|将会导致.*最终|这样下去.*迟早/i },
+    { id: "false_dilemma", name: "假两难",     detail: "将复杂问题简化为非此即彼的两个选项，忽略中间地带和第三条路", pattern: /要么.*要么|不是.*就是|只有.*才|非黑即白|二选一|唯.*选择|除此之外别无|不.*就.*只能/i },
+    { id: "appeal_to_emotion",    name: "诉诸情感",   detail: "用情绪化语言代替理性论证（恐惧、愤怒、怜悯、激情等）", pattern: /令人震惊|触目惊心|愤怒|心痛|恐惧|焦虑|恐慌|感动.*泪|热血|可怕.*是|骇人听闻/i },
+    { id: "appeal_to_authority",  name: "诉诸权威",   detail: "用权威人物的观点代替论证，尤其是权威在此领域并不专业时", pattern: /专家.*说|权威.*认为|某某.*指出.*必须|xx.*都说|众所周知.*专家|学界.*公认/i },
+    { id: "appeal_to_popularity", name: "诉诸大众",   detail: "以「多数人相信」作为真理的依据，但多数人也可能犯错", pattern: /大家都|所有人.*知道|公认|众所周知|普遍认为|主流.*认为|群众.*眼睛|人民.*相信/i },
+    { id: "hasty_generalization", name: "以偏概全",   detail: "基于太少或太窄的样本得出普遍结论", pattern: /所有.*都|从来没有|总是|每个人|无一例外|绝对|完全.*都|任何.*都/i },
+    { id: "post_hoc",   name: "假因果",     detail: "仅因两件事先后发生就断定前者导致后者（后此谬误）", pattern: /因为.*所以.*必然|随之.*导致|因此.*一定|正因如此.*才|自从.*以后.*就/i },
+    { id: "straw_man",  name: "稻草人谬误", detail: "歪曲或简化对方观点，然后攻击这个被歪曲的版本", pattern: /有人.*认为.*(?:荒谬|可笑|错误|幼稚|天真)|简单.*地说.*就是|说白了.*就是|无非.*是/i },
+    { id: "circular",   name: "循环论证",   detail: "结论被隐含在理由之中，用结论自身来证明结论", pattern: /因为.*(?:正确|合理|必然).*所以.*(?:正确|合理|必然)|本身就.*因为.*本质|之所以.*是因为.*特性/i },
+    { id: "red_herring", name: "转移话题",   detail: "引入与论题无关的话题来分散注意力", pattern: /先不说.*来说|问题.*其实是|关键.*在于|真正.*问题是|别忘了|更重要的是.*其实/i },
+    { id: "bandwagon",  name: "从众谬误",   detail: "以「这是趋势/潮流」为由论证应该跟随", pattern: /趋势|潮流|时代.*方向|历史.*必然|不可.*阻挡|大势所趋|顺之者|逆之者/i },
+    { id: "begging_question", name: "预设结论", detail: "在提问或陈述中已暗中包含了需要证明的结论", pattern: /难道.*不是|谁.*能否认|显然.*是|明明.*就是|毋庸置疑|毫无疑问/i },
+    { id: "special_pleading", name: "特殊情况", detail: "为自己的观点设置例外而不提供合理理由", pattern: /虽然.*但是.*特殊|例外.*情况|不同.*对待|双重.*标准/i }
+  ],
+
+  evidenceTypes: [
+    { type: "个人经历",   weight: 0.15, detail: "单一的个人经历不具有普遍性，可能存在记忆偏差或选择性回忆", pattern: /我.*经历|我.*见过|以我的经验|身边.*例子|我.*发现/i },
+    { type: "个案举例",   weight: 0.25, detail: "一个案例不能代表整体，个案可能被刻意挑选来支持观点", pattern: /比如|例如|举个例子|某个|有一位|某.*案例|典型.*案例/i },
+    { type: "他人证言",   weight: 0.25, detail: "证言可能受利益影响、记忆失真，或讲述者本身就不具代表性", pattern: /某人.*说|据.*透露|xx表示|引用.*说|据.*称|当事人.*表示/i },
+    { type: "个人观察",   weight: 0.20, detail: "观察者可能有偏见，观察条件可能不理想，且观察不等于解释", pattern: /观察.*发现|看到|注意到|据悉|据.*了解|亲眼.*所见|目睹/i },
+    { type: "类比论证",   weight: 0.30, detail: "类比只在两个事物在所有相关方面相似时才有效，表面相似不足以推出相同结论", pattern: /就像|好比|如同|相当于|类似于|正如.*一样|不啻/i },
+    { type: "权威观点",   weight: 0.40, detail: "权威在其专业领域内的观点有一定分量，但权威也会犯错，且需确认引用的权威是否是该领域的专家", pattern: /专家|学者|研究.*人员|教授|院士|诺奖.*得主|权威.*机构/i },
+    { type: "研究数据",   weight: 0.55, detail: "严谨的研究数据是最强的证据类型，但需要关注研究方法、样本量、可重复性和发表偏差", pattern: /研究.*表明|数据.*显示|统计|调查.*显示|实验.*证明|论文.*发表|随机.*对照|荟萃.*分析/i }
+  ],
+
+  ambiguousPatterns: [
+    { word: "自由",       detail: "是免于干涉的消极自由，还是参与决策的积极自由？是经济自由还是政治自由？", pattern: /自由/i },
+    { word: "公平/公正",  detail: "是机会平等还是结果平等？是按劳分配还是按需分配？", pattern: /公平|公正|平等/i },
+    { word: "权利",       detail: "是法律赋予的权利还是道德主张的权利？权利的边界在哪里？", pattern: /权利|权益|有权/i },
+    { word: "科学",       detail: "是指科学方法得出的结论，还是被用来赋予「权威感」的修饰词？", pattern: /科学|科学依据|科学证明|科学.*表明/i },
+    { word: "显著/大幅",  detail: "「显著」是统计显著还是实际显著？「大幅」的参照标准是什么？", pattern: /显著|大幅|明显|急剧|迅猛|翻.*倍/i },
+    { word: "大多数/许多", detail: "51% 还是 90%？「许多」是 100 还是 10000？缺乏精确数字时这些词是空洞的", pattern: /大多数|许多|很多|不少|大量|相当.*多/i },
+    { word: "安全/风险",  detail: "绝对安全不存在，关键是风险与收益的权衡是否被公正地呈现", pattern: /安全|风险|危险|隐患/i },
+    { word: "效率",       detail: "效率是对谁而言？以什么为代价？提高效率的受益者和受损者分别是谁？", pattern: /效率|高效|低效|效益/i },
+    { word: "进步/发展",  detail: "以什么标准衡量进步？谁定义了什么是「进步」？", pattern: /进步|发展|提升|改善|优化/i }
+  ],
+
+  valueAssumptionPairs: [
+    { values: ["个人自由", "集体秩序"], detail: "作者认为个人选择自由与集体秩序/安全哪个更重要？", pattern: /管制|监管|自由.*市场|政府.*干预|放开|管控|审批|备案/i },
+    { values: ["效率优先", "公平优先"], detail: "作者更看重经济效率还是分配公平？效率和公平之间的权衡是什么？", pattern: /效率|效益|公平|分配|差距|贫富|公平.*竞争/i },
+    { values: ["创新冒险", "稳定传统"], detail: "作者倾向打破现状还是维护现有秩序？冒险的代价谁来承担？", pattern: /创新|突破|颠覆|传统|稳定|保守|改革|渐进/i },
+    { values: ["短期利益", "长期可持续"], detail: "作者优先考虑当下还是未来？折现率隐含了多少？", pattern: /当下|眼前|短期|长期|可持续|未来|子孙|千秋/i },
+    { values: ["经济增长", "环境保护"], detail: "作者在经济增长和环境代价之间的优先排序是什么？", pattern: /发展|增长|GDP|环境|生态|碳排放|绿色|环保/i },
+    { values: ["隐私权", "公共安全"], detail: "作者认为个人数据隐私和公共安全监控哪个更需要保护？", pattern: /隐私|监控|数据.*收集|公共安全|国家安全|实名|追踪/i },
+    { values: ["言论自由", "社会和谐"], detail: "作者在表达自由和减少社会冲突之间的排序是什么？", pattern: /言论|表达|审查|和谐|稳定|秩序|舆情/i },
+    { values: ["集体责任", "个人责任"], detail: "作者认为问题应由社会/政府解决还是个人自己解决？", pattern: /政府.*应该|个人.*应该|社会.*责任|自己.*负责|兜底|保障/i }
+  ]
+};
+
+// =====================================================================
+// 分析函数（每个都返回更详细的分析结果）
+// =====================================================================
+
+function extractIssueAndConclusion(text) {
+  const sentences = text.split(/[。！？\n]/).filter(s => s.trim().length > 5);
+
+  // 识别论题类型
+  const prescriptivePatterns = [/应该|必须|应当|需要.*做|建议|呼吁|要求.*采取|措施.*应/];
+  const descriptivePatterns = [/是什么|怎么样|如何|是否|会不会|能否|是.*还是/];
+
+  let issueType = "未明确";
+  let issue = null;
+
+  // 查找明确陈述的论题
+  const issuePatterns = [
+    /(?:问题|争议|焦点|核心).{0,10}(?:在于|是|为)/,
+    /是否应|应该.*吗|该不该|能不能|要不要|是不是/,
+    /(?:本文|我们).{0,10}(?:探讨|讨论|研究|分析)/
+  ];
+  const issueCandidates = sentences.filter(s => issuePatterns.some(p => p.test(s)));
+  if (issueCandidates.length > 0) {
+    issue = issueCandidates[0].trim();
+  }
+
+  // 判断论题类型
+  if (prescriptivePatterns.some(p => p.test(text))) {
+    issueType = "规定性论题（关于「应该怎样」——涉及价值判断和行为规范）";
+  } else if (descriptivePatterns.some(p => p.test(text))) {
+    issueType = "描述性论题（关于「世界是怎样的」——涉及事实和真相）";
+  } else {
+    issueType = "混合型论题（同时涉及事实判断和价值判断）";
+  }
+
+  // 查找结论
+  const conclusionPatterns = [
+    /因此|所以|由此可见|综上所述|总之|总而言之|结论是|我认为|我们应该|必须|应当|需要.*做的是/,
+    /核心观点|核心论点|本文.*认为|本文.*主张|本文.*结论/,
+    /归根结底|本质上|关键是|重要的是|说到底/,
+    /建议|呼吁|敦促|倡导/
+  ];
+  let conclusion = null;
+  const conclusionCandidates = sentences.filter(s => conclusionPatterns.some(p => p.test(s)));
+  if (conclusionCandidates.length > 0) {
+    conclusion = conclusionCandidates[conclusionCandidates.length - 1].trim();
+  } else {
+    const substantive = sentences.filter(s => s.length > 15);
+    conclusion = substantive.length > 0 ? substantive[substantive.length - 1].trim() : null;
+  }
+
+  // 分析结论的特征
+  let conclusionStyle = "";
+  if (conclusion) {
+    if (/必须|应该|一定要|只能|唯一/.test(conclusion)) {
+      conclusionStyle = "绝对化表述——结论以不容置疑的口吻陈述，缺乏条件限定和程度修饰";
+    } else if (/可能|或许|倾向于|在.*条件下|如果|一般来说/.test(conclusion)) {
+      conclusionStyle = "有条件表述——结论带有适当的限定和条件，体现了批判性思维的特征";
+    } else {
+      conclusionStyle = "陈述性结论——以陈述事实的口吻表达，但未明确说明限定条件";
+    }
+  }
+
+  return { issue, issueType, conclusion, conclusionStyle };
+}
+
+function findReasons(text) {
+  const sentences = text.split(/[。！？\n]/).filter(s => s.trim().length > 5);
+
+  const reasonPatterns = [
+    /因为|由于|原因是|理由.*是|基于|考虑到|鉴于/,
+    /首先|其次|第一|第二|第三|一方面|另一方面/,
+    /数据.*显示|研究.*表明|调查.*发现|证据.*表明/,
+    /不仅.*而且|除了.*还|不只是.*更重要的是/
+  ];
+
+  const reasons = sentences.filter(s =>
+    reasonPatterns.some(p => p.test(s)) && s.length > 8
+  );
+
+  // 为每个理由分类
+  const classified = reasons.slice(0, 8).map(r => {
+    let category = "";
+    if (/数据|研究|统计|调查|实验|百分比|%/.test(r)) category = "【数据型理由】";
+    else if (/因为|由于|导致|原因/.test(r)) category = "【因果型理由】";
+    else if (/应该|必须|价值|道德|伦理|正义/.test(r)) category = "【价值型理由】";
+    else if (/如果.*那么|假设|假如|一旦/.test(r)) category = "【条件型理由】";
+    else if (/例如|比如|正如|就像/.test(r)) category = "【类比型理由】";
+    else category = "【陈述型理由】";
+    return { text: r, category };
+  });
+
+  // 评估理由质量
+  let qualityNote = "";
+  if (classified.length === 0) {
+    qualityNote = "严重缺陷：文本未提供任何可识别的理由来支撑结论，结论缺乏论证基础，属于「纯观点」而非「论证」。";
+  } else if (classified.length === 1) {
+    qualityNote = "薄弱：仅有一个理由支撑结论。即使这个理由为真，单一理由也很少足以确立一个结论。需要更多独立的理由来交叉支撑。";
+  } else if (classified.length === 2) {
+    qualityNote = "一般：有两个理由，但理想的论证通常需要多个彼此独立的理由来从不同角度支撑结论。";
+  } else if (classified.length >= 3) {
+    const hasData = classified.some(r => r.category === "【数据型理由】");
+    const hasCausal = classified.some(r => r.category === "【因果型理由】");
+    if (hasData && hasCausal) {
+      qualityNote = "较好：理由数量充足且类型多样（包含数据和因果分析），形成了较完整的论证链。";
+    } else if (hasData || hasCausal) {
+      qualityNote = "尚可：理由数量充足，但类型较为单一，建议补充不同类型的理由以增强论证的立体性。";
+    } else {
+      qualityNote = "尚可：有多个理由，但以主观陈述为主，缺乏数据型和因果型理由的支撑。";
+    }
+  }
+
+  return { reasons: classified, qualityNote };
+}
+
+function findAmbiguousTerms(text) {
+  const found = [];
+  for (const item of FRAMEWORK.ambiguousPatterns) {
+    if (item.pattern.test(text)) {
+      const match = text.match(new RegExp(`.{0,20}${item.word.source}.{0,35}`, 'g'));
+      found.push({
+        word: item.word,
+        context: match ? match[0] : '',
+        detail: item.detail,
+        count: (text.match(new RegExp(item.word.source, 'g')) || []).length
+      });
+    }
+  }
+
+  let analysis = "";
+  if (found.length === 0) {
+    analysis = "未发现明显的抽象或模糊关键词。但需注意：有些作者会刻意使用看似「中立客观」的语言来掩饰其立场。";
+  } else if (found.length <= 2) {
+    analysis = "有少量关键词需要澄清含义。在继续分析之前，建议先确定这些词在文中的具体操作化定义。";
+  } else {
+    analysis = `文中使用了较多抽象关键词（${found.length} 个），这些词的含义可能有多种理解方式。作者是否定义了这些词？如果没有，读者可能会自行填入自己偏好的含义，从而不自觉地接受结论。`;
+  }
+
+  return { terms: found, analysis };
+}
+
+function findValueAssumptions(text) {
+  const found = [];
+  for (const pair of FRAMEWORK.valueAssumptionPairs) {
+    if (pair.pattern.test(text)) {
+      found.push(pair);
+    }
+  }
+
+  let analysis = "";
+  if (found.length === 0) {
+    analysis = "此文可能主要涉及描述性论题（关于事实），或作者的价值观预设非常隐蔽。但即使看似「客观」的论证也常隐含价值观假设——例如选择什么数据、强调什么方面本身就是一种价值判断。";
+  } else if (found.length === 1) {
+    const va = found[0];
+    analysis = `存在一组明显的价值观冲突：<strong>${va.values[0]} vs ${va.values[1]}</strong>。${va.detail} 识别这组假设后，可以思考：如果有人持有相反的价值观排序，他们会如何看待这个论证？`;
+  } else {
+    const pairs = found.map(f => `${f.values[0]} vs ${f.values[1]}`).join('、');
+    analysis = `文中涉及多组价值观冲突：${pairs}。作者的论证暗中预设了其中一种排序为合理。批判性读者应当意识到，这些价值排序并非不证自明——不同文化背景、不同利益立场的人可能有截然不同的排序。`;
+  }
+
+  return { assumptions: found, analysis };
+}
+
+function findDescriptiveAssumptions(text) {
+  const sentences = text.split(/[。！？\n]/).filter(s => s.trim().length > 10);
+
+  const patterns = [
+    { regex: /只要.*就|一旦.*便会|如果.*那么.*一定/, label: "因果必然性假设", detail: "假设特定条件必然导致特定结果，忽略了其他变量和偶然因素" },
+    { regex: /必然|毫无疑问|毋庸置疑|显然|众所周知|不用.*说/, label: "不证自明假设", detail: "将需要证据支持的论断当作无需证明的常识" },
+    { regex: /所有人.*知道|任何.*都|从来.*都是|永远|绝对/, label: "普遍性假设", detail: "假设所有人在所有情况下都遵循同样的模式" },
+    { regex: /这.*说明|这.*意味着|这.*表明/, label: "解释跳跃假设", detail: "从观察直接跳到解释，中间缺少逻辑环节" },
+    { regex: /趋势.*表明|发展.*必然|未来.*一定/, label: "趋势外推假设", detail: "假设当前趋势会线性延续到未来，忽略可能的转折和变化" },
+    { regex: /本质.*上|根本.*原因|核心.*在于/, label: "本质主义假设", detail: "假设复杂现象有一个简单的「本质」或「根本原因」" }
+  ];
+
+  const found = [];
+  for (const s of sentences) {
+    for (const p of patterns) {
+      if (p.regex.test(s)) {
+        found.push({ text: s, label: p.label, detail: p.detail });
+        break;
+      }
+    }
+  }
+
+  let analysis = "";
+  if (found.length === 0) {
+    analysis = "未发现明显的未陈述描述性假设。但需注意：所有论证都依赖某些描述性假设——完美的「无假设论证」不存在。作者的描述性假设可能隐藏在对「常识」的默认接受中。";
+  } else if (found.length <= 2) {
+    analysis = "发现少量描述性假设。这些假设是连接理由与结论的隐性桥梁——如果它们不成立，论证就会坍塌。";
+  } else {
+    analysis = `发现 ${found.length} 处可能的描述性假设。论证中大量使用「必然」「显然」「毫无疑问」等词语时，往往意味着作者在跳过需要论证的步骤。批判性读者应特别关注这些跳跃。`;
+  }
+
+  return { assumptions: found.slice(0, 6), analysis };
+}
+
+function detectFallacies(text) {
+  const found = [];
+  for (const fallacy of FRAMEWORK.fallacies) {
+    if (fallacy.pattern.test(text)) {
+      // 尝试提取包含谬误的具体句子作为示例
+      const sentences = text.split(/[。！？\n]/).filter(s => s.trim().length > 5);
+      const example = sentences.find(s => fallacy.pattern.test(s)) || '';
+      found.push({
+        name: fallacy.name,
+        id: fallacy.id,
+        detail: fallacy.detail,
+        example: example.length > 80 ? example.slice(0, 80) + '...' : example
+      });
+    }
+  }
+
+  let analysis = "";
+  if (found.length === 0) {
+    analysis = "未检测到明显的逻辑谬误。但需注意：谬误检测依赖关键词匹配，更微妙的推理错误（如精致的稻草人谬误、隐蔽的循环论证）可能需要人工深度阅读才能发现。";
+  } else if (found.length <= 2) {
+    analysis = `发现 ${found.length} 个潜在逻辑谬误。偶尔的推理失误不一定意味着结论错误，但确实削弱了论证的说服力。`;
+  } else if (found.length <= 4) {
+    analysis = `发现 ${found.length} 个潜在逻辑谬误。谬误密度偏高，论证中推理错误较多，结论的可靠性受到明显削弱。`;
+  } else {
+    analysis = `发现 ${found.length} 个潜在逻辑谬误。谬误密度很高，论证严重依赖错误的推理方式而非坚实的逻辑和证据。结论极不可靠。`;
+  }
+
+  return { fallacies: found, analysis };
+}
+
+function evaluateEvidence(text) {
+  const found = [];
+  for (const et of FRAMEWORK.evidenceTypes) {
+    if (et.pattern.test(text)) {
+      found.push(et);
+    }
+  }
+
+  let analysis = "";
+  let score = 0;
+
+  if (found.length === 0) {
+    analysis = "严重缺陷：文中未检测到任何明确引用的证据类型。全文可能建立在断言和推测之上，而没有实证支撑。一个没有证据的论证本质上只是「观点表达」而非「可信的论证」。";
+    score = 0.08;
+  } else {
+    const types = found.map(f => f.type).join('、');
+    const maxWeight = Math.max(...found.map(f => f.weight));
+    const hasStrong = found.some(e => e.weight >= 0.5);
+    const weakCount = found.filter(e => e.weight < 0.3).length;
+
+    score = found.reduce((s, e) => s + e.weight, 0) / found.length;
+    if (hasStrong && found.length >= 2) score = Math.min(0.9, score + 0.15);
+    if (weakCount === found.length) score = score * 0.6;
+
+    if (hasStrong && found.length >= 2) {
+      analysis = `证据类型较丰富（${types}），且包含研究数据等较强证据类型。证据整体质量较高，但仍需关注研究方法、样本和潜在偏差。`;
+    } else if (hasStrong && found.length === 1) {
+      analysis = `仅依赖一种强证据类型（${types}）。即使是高质量的研究数据，单一来源的证据也不足以确立结论。建议寻找多种不同类型的证据交叉验证。`;
+    } else if (!hasStrong && found.length >= 2) {
+      analysis = `证据类型包括 ${types}，但整体偏向弱证据类型。这些证据（如个人经历、个案举例）在论证中只能起辅助说明作用，不能作为结论的主要支撑。`;
+    } else {
+      analysis = `仅依赖弱证据类型（${types}）。这些证据形式极易受选择偏差和主观解读的影响，不足以支撑实质性结论。`;
+    }
+  }
+
+  return { types: found, score, analysis };
+}
+
+function findRivalCauses(text, conclusion) {
+  const hasCausalLang = /因为.*所以|导致|造成|引起|致使|原因|由于|后果|效应|影响.*导致/.test(text);
+  if (!hasCausalLang) {
+    return { causes: [], analysis: "文中未涉及明显的因果关系推断，此步骤不适用。但如果作者暗示了某种因果关系而未明确陈述，读者仍需保持警惕。" };
+  }
+
+  const causeMap = [
+    { kw: /经济|收入|就业|失业|市场|通胀/, cause: "经济因素", detail: "宏观经济周期、产业结构变化、市场供需波动等可能是真正的原因" },
+    { kw: /技术|科技|数字化|AI|人工智能|自动化|算法/, cause: "技术变革因素", detail: "新技术引入改变了行为模式或生产效率，可能是背后的驱动力" },
+    { kw: /政策|政府|法规|制度|法律|监管|行政/, cause: "政策或制度因素", detail: "政策法规的变化可能才是导致结果的真正原因，而非作者所指的因素" },
+    { kw: /社会|文化|观念|价值|风俗|传统|流行/, cause: "社会文化因素", detail: "社会规范和流行文化的变迁可能比作者提及的原因更具解释力" },
+    { kw: /教育|培训|技能|学习|知识|素养/, cause: "教育或人力资本因素", detail: "教育水平或技能培训的变化可能是更深层次的原因" },
+    { kw: /环境|气候|地理|资源|自然/, cause: "环境或地理因素", detail: "自然环境变化或地理条件限制可能是被忽略的重要因素" },
+    { kw: /心理|认知|偏见|情绪|压力|焦虑|幸福感/, cause: "心理或认知因素", detail: "群体心理或认知偏差的变化可能是另一个解释路径" },
+    { kw: /竞争|市场|产业|行业/, cause: "竞争或产业结构因素", detail: "行业竞争格局或产业生命周期的变化可能是关键驱动因素" }
+  ];
+
+  const alternatives = [];
+  for (const cm of causeMap) {
+    if (cm.kw.test(text)) {
+      alternatives.push({ cause: cm.cause, detail: cm.detail });
+    }
+  }
+
+  if (alternatives.length === 0) {
+    alternatives.push(
+      { cause: "随机因素或巧合", detail: "观察到的现象可能只是随机波动，被错误地解读为有意义的因果关系" },
+      { cause: "第三方共同原因", detail: "可能有一个未被提及的第三方因素同时导致了 A 和 B，使它们看起来有因果关系" },
+      { cause: "选择偏差", detail: "进行比较的两组可能在初始条件上就存在系统差异，导致虚假的因果推论" }
+    );
+  }
+
+  // 增加反向因果提示
+  alternatives.push({ cause: "反向因果关系", detail: "作者声称 A 导致 B，但同样可能是 B 导致了 A。因果方向往往不是显而易见的" });
+
+  const analysis = `作者在文中建立了因果关系推断。但单一因果解释在复杂的社会/自然现象中几乎总是不充分的。上述替代原因至少与作者的解释同样值得考虑——<strong>竞争性假说是科学思维的基石</strong>，只有排除（或至少认真对待）替代解释后，作者的因果推断才可能被接受。`;
+
+  return { causes: alternatives.slice(0, 6), analysis };
+}
+
+function checkStatistics(text) {
+  const issues = [];
+
+  if (/%|百分之|百分比/.test(text) && !/基数|样本|总量|受访|人数.*人|n\s*=|N\s*=/.test(text)) {
+    issues.push({ issue: "百分比缺乏基数", detail: "文中使用了百分比但未提供计算基数。例如「30%」是从多少人中得出的？分母不同，同一个百分比的含义可以天差地别。" });
+  }
+  if (/平均/.test(text) && !/中位数|分布|标准差|方差/.test(text)) {
+    issues.push({ issue: "平均值陷阱", detail: "使用「平均」但未区分均值/中位数/众数。当分布严重偏斜时（如收入、财富），均值可能严重失真——「我和马云平均身价百亿」式的误导。" });
+  }
+  if (/(?:增长|上升|增加|提升|提高|下降|减少|降低).{0,10}(?:%|百分比|倍)/.test(text) && !/(?:从.{0,10}(?:到|至)|同比|环比|基期)/.test(text)) {
+    issues.push({ issue: "增长缺乏基准", detail: "提及增幅但未说明从什么基数增长。5% 的增长从 100 到 105 和从 10000 到 10500 含义完全不同。" });
+  }
+  if (/(?:相关|关联|正比|反比|正相关|负相关).{0,10}(?:显著|明显|强)/.test(text) && !/(?:因果|导致|证明|随机.*对照|实验|干预)/.test(text)) {
+    issues.push({ issue: "相关≠因果", detail: "混淆了统计相关性和因果性。冰淇淋销量和溺水人数正相关，但两者都是因为夏天——忽略「气温」这个共同原因就会得出荒谬结论。" });
+  }
+  if (/调查|问卷|访问|民调/.test(text) && !/样本|受访.{0,5}人|回收率|抽样|误差|置信/.test(text)) {
+    issues.push({ issue: "调查方法不透明", detail: "引用调查数据但未说明抽样方法、样本量、回收率和误差范围。一项只访问了 100 个大学生且回收率 10% 的调查几乎没有任何推论价值。" });
+  }
+  if (/翻.*倍|暴涨|暴跌|飙升|骤降/.test(text) && !/从.{0,15}(?:到|至)/.test(text)) {
+    issues.push({ issue: "夸张修辞替代数据", detail: "用「暴涨」「暴跌」等修辞替代具体数字。感性词语不能替代精确的数据描述——它们可能被用来放大或缩小实际变化的程度。" });
+  }
+  if (/(?:排名|第一|领先|最高|最低|最大|最小).{0,15}(?:国|省|市|行业|领域)/.test(text) && !/第二|第三|其他|对比/.test(text)) {
+    issues.push({ issue: "选择性排名", detail: "引用排名但未说明比较范围和竞争对手。选择不同的比较范围（国家、指标、时间窗口）可以产生截然不同的排名。" });
+  }
+
+  let analysis = "";
+  if (issues.length === 0) {
+    analysis = "未检测到明显的统计陷阱。但这不意味着文中的数据一定可靠——更隐蔽的统计操纵（如 p-hacking、选择性报告、数据美化）很难通过文本分析发现，需要查看原始研究。";
+  } else if (issues.length <= 2) {
+    analysis = `发现 ${issues.length} 个潜在统计问题。这些问题不一定意味着数据造假，但确实表明数据呈现不够透明，读者无法独立验证作者的统计推断。`;
+  } else {
+    analysis = `发现 ${issues.length} 个潜在统计问题。数据呈现存在较多不透明之处，可能有意或无意地误导读者。在统计问题较多的论证中，<strong>一个有用的经验法则是：如果作者不愿提供完整的数据背景，就不要接受基于这些数据的结论。</strong>`;
+  }
+
+  return { issues, analysis };
+}
+
+function findOmittedInfo(text, issue, conclusion) {
+  const omissions = [];
+
+  if (/研究.*表明|数据.*显示|调查|实验/.test(text)) {
+    omissions.push({ info: "研究/调查的具体方法、样本量和误差范围", detail: "没有这些信息，无法判断数据的可靠性和可推广性。一项 n=30 的方便样本研究与 n=3000 的随机抽样调查有完全不同的证据价值。" });
+  }
+  if (/专家|学者|权威|教授|院士/.test(text)) {
+    omissions.push({ info: "所引用专家/权威的具体身份、专业领域和利益关联", detail: "一位神经科学教授对短视频影响的判断与其在短视频平台持股的事实，会使同样的结论有完全不同的可信度。" });
+  }
+  if (/应该|必须|需要.*做|建议|呼吁/.test(text)) {
+    omissions.push({ info: "建议方案的全面成本、副作用和可行性评估", detail: "任何干预都有代价。禁止青少年使用短视频的「成本」是什么？执行可行性如何？可能产生什么意想不到的副作用？" });
+  }
+  if (/对比|比较|相比|高于|低于/.test(text)) {
+    omissions.push({ info: "对比的基准数据、口径和时间范围", detail: "「比对照组低 30%」——对照组的基线是多少？两组在其他维度上是否可比？对比的时间窗口是否公平？" });
+  }
+  if (/长期|未来|将|趋势|预测/.test(text)) {
+    omissions.push({ info: "预测的时间范围、模型假设和不确定性", detail: "所有预测都基于假设。这些假设是什么？如果假设不成立，预测会如何变化？预测的历史准确率如何？" });
+  }
+  if (/全面|彻底|根本|完全|所有/.test(text)) {
+    omissions.push({ info: "方案的适用范围和限制条件", detail: "解决方案是否适用于所有场景和人群？在什么情况下会失效或不适用？" });
+  }
+
+  omissions.push(
+    { info: "不同观点和反对理由的呈现", detail: "作者是否呈现了与自己立场相反的最强论证？还是只攻击了弱化版的反对意见（稻草人）？真正有说服力的论证会认真对待最佳的反面论据。" },
+    { info: "作者/机构的背景和潜在利益冲突", detail: "作者是谁？所属机构是否有特定的政治、经济或意识形态立场？研究的资金来源是什么？利益冲突不意味着结论错误，但意味着读者需要更谨慎地审查论证。" }
+  );
+
+  const analysis = "上述遗漏不代表作者的论证一定错误。但<strong>信息不完整的论证，即使所有陈述都为真，仍可能误导读者</strong>——因为被省略的信息可能完全改变结论。批判性思考者应主动寻找这些缺失信息，而非等待作者自愿提供。";
+
+  return { omissions, analysis };
+}
+
+function findAlternativeConclusions(text, conclusion) {
+  // 根据文本内容生成更具针对性的替代结论
+  const hasCausal = /导致|造成|引起|因为.*所以/.test(text);
+  const hasPrescriptive = /应该|必须|需要|建议|呼吁/.test(text);
+  const hasAbsolute = /所有|完全|唯一|绝对|必然|全面|彻底/.test(text);
+  const hasGeneralization = /所有.*都|普遍|任何|每个/.test(text);
+
+  let conclusions = [];
+
+  if (hasAbsolute) {
+    conclusions.push({
+      type: "程度修正",
+      detail: "作者的结论使用了绝对化表述（「唯一」「全面」「彻底」）。一个更合理的结论可能方向相同但程度更低——例如从「全面禁止」修正为「适度限制和引导」。"
+    });
+  }
+
+  if (hasGeneralization) {
+    conclusions.push({
+      type: "范围修正",
+      detail: "作者的结论做了过度的普遍化。一个改进版本的结论应该明确适用的条件和人群——对部分青少年、在某些使用模式下可能成立，但不具有普遍性。"
+    });
+  }
+
+  if (hasCausal) {
+    conclusions.push({
+      type: "因果方向修正",
+      detail: "作者假定了特定的因果方向，但反向因果关系同样可能成立。例如：是否是注意力本身较低的青少年更容易沉迷短视频，而非短视频导致了注意力下降？"
+    });
+  }
+
+  if (hasPrescriptive) {
+    conclusions.push({
+      type: "替代方案",
+      detail: "即使接受作者对问题的诊断，也不一定接受其建议的解决方案。可能存在其他成本更低、副作用更小的替代方案。解决方案应该与问题的严重程度、证据的确定性成比例。"
+    });
+  }
+
+  conclusions.push({
+    type: "条件限定",
+    detail: "在特定条件下（如特定的年龄范围、使用时长阈值、内容类型等），作者的结论可能部分成立，但目前证据不足以支持作者所宣称的普遍性和确定性。"
+  });
+
+  conclusions.push({
+    type: "反向立场",
+    detail: "与作者相反的结论同样可能成立——基于相同或不同的证据，一个理性的思考者可能得出完全不同的判断。这并不意味着两种立场「都对」，而是说明该问题的复杂性超过了作者呈现的程度。"
+  });
+
+  return { conclusions, analysis: "以上替代结论的目的不是否定作者的结论，而是提醒读者：<strong>二元的「对/错」思维在复杂问题上几乎总是不充分的</strong>。当一组理由可以同时支持多个合理的结论时，我们就需要更高质量的证据、更精细的分析，以及对自己结论的适度谦逊。" };
+}
+
+// =====================================================================
+// 综合评分
+// =====================================================================
+
+function computeScores(result) {
+  let evidenceScore = Math.round(result.evidenceScore * 100);
+
+  let fallacyPenalty = Math.min(55, result.fallacies.length * 7);
+  let reasonBonus = 0;
+  if (result.reasons.length >= 5) reasonBonus = 20;
+  else if (result.reasons.length >= 3) reasonBonus = 12;
+  else if (result.reasons.length >= 1) reasonBonus = 4;
+
+  let reasoningScore = Math.max(5, 65 - fallacyPenalty + reasonBonus);
+
+  let overallScore = Math.round((evidenceScore * 0.35 + reasoningScore * 0.45 + 20));
+
+  if (result.statsIssues.length > 3) overallScore = Math.max(8, overallScore - 18);
+  if (result.fallacies.length > 5) overallScore = Math.max(8, overallScore - 20);
+  if (result.descriptiveAssumptions.length > 4) overallScore = Math.max(8, overallScore - 10);
+  if (result.evidence.length === 0) overallScore = Math.max(5, overallScore - 25);
+
+  overallScore = Math.min(100, Math.max(5, overallScore));
+  reasoningScore = Math.min(100, Math.max(5, reasoningScore));
+  evidenceScore = Math.min(100, Math.max(5, evidenceScore));
+
+  return { overall: overallScore, reasoning: reasoningScore, evidence: evidenceScore };
+}
+
+function getVerdict(scores, result) {
+  const detailParts = [];
+
+  if (result.fallacies.length >= 4) {
+    detailParts.push(`检测到 ${result.fallacies.length} 个逻辑谬误，论证推理存在系统性缺陷`);
+  }
+  if (result.evidence.length === 0) {
+    detailParts.push("全文缺乏可识别的证据支撑，结论建立在断言而非实证之上");
+  }
+  if (result.reasons.length <= 1) {
+    detailParts.push("理由数量严重不足，论证结构单薄");
+  }
+  if (result.statsIssues.length >= 3) {
+    detailParts.push(`存在 ${result.statsIssues.length} 个统计数据呈现问题，数据透明度和可验证性不足`);
+  }
+  if (result.descriptiveAssumptions.length >= 4) {
+    detailParts.push("大量未陈述的描述性假设构成论证的隐性前提，但这些前提本身需要证据");
+  }
+
+  if (scores.overall >= 70) {
+    return {
+      level: "reliable",
+      title: "较为可信",
+      desc: "论证结构较完整，证据质量尚可，逻辑谬误较少。结论可以谨慎接受，但仍需保持批判意识——即使高质量的论证也可能被新的证据推翻。",
+      detail: detailParts.length > 0 ? "仍需关注：" + detailParts.join("；") : "论证在各方面表现较为均衡，无明显短板。"
+    };
+  }
+  if (scores.overall >= 40) {
+    return {
+      level: "questionable",
+      title: "有待商榷",
+      desc: "论证存在明显弱点——或证据不足、或逻辑有漏洞、或依赖未经检验的假设。建议保留判断，寻找更多独立信息源进行交叉验证后再做结论。",
+      detail: detailParts.length > 0 ? "主要问题：" + detailParts.join("；") : ""
+    };
+  }
+  return {
+    level: "unreliable",
+    title: "高度可疑",
+    desc: "论证存在严重缺陷，逻辑谬误多发或证据极为薄弱。结论不应被采信。如果该话题对你很重要，建议寻找更可靠、更完整的信息来源。",
+    detail: detailParts.length > 0 ? "关键缺陷：" + detailParts.join("；") : ""
+  };
+}
+
+// =====================================================================
+// 主分析入口
+// =====================================================================
+
+function analyze(text) {
+  if (!text || text.trim().length < 50) {
+    return { error: "文本太短，请提供至少 50 字的内容以便有效分析。" };
+  }
+
+  const clean = text.replace(/\s+/g, ' ').trim();
+
+  const issueResult = extractIssueAndConclusion(clean);
+  const reasonsResult = findReasons(clean);
+  const ambiguitiesResult = findAmbiguousTerms(clean);
+  const valueAssumptionsResult = findValueAssumptions(clean);
+  const descriptiveAssumptionsResult = findDescriptiveAssumptions(clean);
+  const fallaciesResult = detectFallacies(clean);
+  const evidenceResult = evaluateEvidence(clean);
+  const rivalCausesResult = findRivalCauses(clean, issueResult.conclusion);
+  const statsResult = checkStatistics(clean);
+  const omittedResult = findOmittedInfo(clean, issueResult.issue, issueResult.conclusion);
+  const altConclusionsResult = findAlternativeConclusions(clean, issueResult.conclusion);
+
+  const result = {
+    issue: issueResult.issue,
+    issueType: issueResult.issueType,
+    conclusion: issueResult.conclusion,
+    conclusionStyle: issueResult.conclusionStyle,
+    reasons: reasonsResult.reasons,
+    reasonsQuality: reasonsResult.qualityNote,
+    ambiguities: ambiguitiesResult.terms,
+    ambiguitiesAnalysis: ambiguitiesResult.analysis,
+    valueAssumptions: valueAssumptionsResult.assumptions,
+    valueAssumptionsAnalysis: valueAssumptionsResult.analysis,
+    descriptiveAssumptions: descriptiveAssumptionsResult.assumptions,
+    descriptiveAssumptionsAnalysis: descriptiveAssumptionsResult.analysis,
+    fallacies: fallaciesResult.fallacies,
+    fallaciesAnalysis: fallaciesResult.analysis,
+    evidence: evidenceResult.types,
+    evidenceScore: evidenceResult.score,
+    evidenceAnalysis: evidenceResult.analysis,
+    rivalCauses: rivalCausesResult.causes,
+    rivalCausesAnalysis: rivalCausesResult.analysis,
+    statsIssues: statsResult.issues,
+    statsAnalysis: statsResult.analysis,
+    omittedInfo: omittedResult.omissions,
+    omittedAnalysis: omittedResult.analysis,
+    altConclusions: altConclusionsResult.conclusions,
+    altConclusionsAnalysis: altConclusionsResult.analysis
+  };
+
+  const scores = computeScores(result);
+  const verdict = getVerdict(scores, result);
+
+  return { ...result, scores, verdict, error: null };
+}
+
+// =====================================================================
+// 渲染
+// =====================================================================
+
+function renderReport(result) {
+  if (result.error) {
+    const st = document.getElementById('status');
+    st.className = 'status error';
+    st.textContent = result.error;
+    st.style.display = 'block';
+    return;
+  }
+
+  const v = result.verdict;
+  const s = result.scores;
+  const scoreClass = (sc) => sc >= 70 ? 'score-good' : sc >= 40 ? 'score-warn' : 'score-bad';
+
+  const step = (id) => FRAMEWORK.steps.find(s => s.id === id);
+
+  let html = '';
+
+  // ========== 判定卡片 ==========
+  html += `<div class="verdict ${v.level}">`;
+  html += `<h2>综合判定：${v.title}</h2>`;
+  html += `<p>${v.desc}</p>`;
+  if (v.detail) html += `<div class="verdict-detail">${v.detail}</div>`;
+  html += `</div>`;
+
+  // ========== 评分卡片 ==========
+  html += `<div class="score-bar-wrap">`;
+  [
+    { label: "综合可信度", value: s.overall },
+    { label: "论证逻辑", value: s.reasoning },
+    { label: "证据质量", value: s.evidence }
+  ].forEach(sc => {
+    html += `<div class="score-card ${scoreClass(sc.value)}">`;
+    html += `<div class="label">${sc.label}</div>`;
+    html += `<div class="value">${sc.value}</div>`;
+    html += `<div class="sub">/ 100</div>`;
+    html += `<div class="meter"><div class="meter-fill" style="width:${sc.value}%"></div></div>`;
+    html += `</div>`;
+  });
+  html += `</div>`;
+
+  // ========== 分析摘要 ==========
+  html += `<div class="summary-block">`;
+  html += `<h3>分析摘要</h3><ul>`;
+
+  const bullet = (cond, good) => {
+    if (cond === 'good') return '<span class="bullet bullet-good"></span>';
+    if (cond === 'warn') return '<span class="bullet bullet-warn"></span>';
+    if (cond === 'bad') return '<span class="bullet bullet-bad"></span>';
+    return '<span class="bullet bullet-info"></span>';
+  };
+
+  if (result.conclusion) {
+    html += `<li>${bullet('good')}结论已识别：${result.conclusion.slice(0, 80)}${result.conclusion.length > 80 ? '...' : ''}</li>`;
+  } else {
+    html += `<li>${bullet('bad')}未能识别明确结论</li>`;
+  }
+  html += `<li>${bullet(result.reasons.length >= 3 ? 'good' : result.reasons.length >= 1 ? 'warn' : 'bad')}理由数量：${result.reasons.length} 个</li>`;
+  html += `<li>${bullet(result.fallacies.length === 0 ? 'good' : result.fallacies.length <= 2 ? 'warn' : 'bad')}逻辑谬误：${result.fallacies.length} 个</li>`;
+  html += `<li>${bullet(result.evidence.length >= 2 ? 'good' : result.evidence.length === 1 ? 'warn' : 'bad')}证据类型：${result.evidence.length} 种</li>`;
+  html += `<li>${bullet(result.statsIssues.length === 0 ? 'good' : result.statsIssues.length <= 2 ? 'warn' : 'bad')}统计问题：${result.statsIssues.length} 个</li>`;
+  html += `<li>${bullet('info')}遗漏信息：${result.omittedInfo.length} 项待补充</li>`;
+  html += `</ul></div>`;
+
+  // ========== 步骤 1：论题与结论 ==========
+  const s1 = step(1);
+  html += `<div class="block">`;
+  html += `<div class="block-header"><span class="step-num">1</span><h3>${s1.name}<span class="en">${s1.en}</span></h3></div>`;
+  html += `<div class="step-intro">${s1.intro}</div>`;
+  html += `<div class="finding highlight"><div class="label-row"><strong>论题类型</strong><span class="tag tag-neutral">${result.issueType}</span></div></div>`;
+  html += `<div class="finding info"><strong>论题：</strong>${result.issue || '（未明确陈述，需从上下文推断）'}</div>`;
+  html += `<div class="finding info"><strong>结论：</strong>${result.conclusion || '（未识别）'}</div>`;
+  if (result.conclusionStyle) {
+    html += `<div class="finding ${result.conclusionStyle.includes('绝对化') ? 'warn' : 'good'}"><strong>结论表述风格：</strong>${result.conclusionStyle}</div>`;
+  }
+  html += `</div>`;
+
+  // ========== 步骤 2：理由 ==========
+  const s2 = step(2);
+  html += `<div class="block">`;
+  html += `<div class="block-header"><span class="step-num">2</span><h3>${s2.name}<span class="en">${s2.en}</span></h3></div>`;
+  html += `<div class="step-intro">${s2.intro}</div>`;
+  if (result.reasons.length === 0) {
+    html += `<div class="finding bad"><strong>未找到明确理由</strong>——文本可能只是观点表达而非论证</div>`;
+  } else {
+    result.reasons.forEach(r => {
+      html += `<div class="finding info"><span class="tag tag-evidence">${r.category}</span> ${r.text}</div>`;
+    });
+  }
+  html += `<div class="finding ${result.reasons.length >= 3 ? 'good' : result.reasons.length >= 1 ? 'warn' : 'bad'}"><strong>评估：</strong>${result.reasonsQuality}</div>`;
+  html += `</div>`;
+
+  // ========== 步骤 3：歧义词句 ==========
+  const s3 = step(3);
+  html += `<div class="block">`;
+  html += `<div class="block-header"><span class="step-num">3</span><h3>${s3.name}<span class="en">${s3.en}</span></h3></div>`;
+  html += `<div class="step-intro">${s3.intro}</div>`;
+  if (result.ambiguities.length === 0 || (result.ambiguities.length === 1 && result.ambiguities[0].word.includes("未发现"))) {
+    html += `<div class="finding good">未发现明显的需要澄清的歧义词</div>`;
+  } else {
+    result.ambiguities.forEach(a => {
+      html += `<div class="finding warn"><strong>「${a.word}」</strong>（出现 ${a.count} 次）`;
+      if (a.context) html += ` — 上下文：「...${a.context}...」`;
+      html += `<div class="detail">${a.detail}</div>`;
+      html += `</div>`;
+    });
+  }
+  html += `<div class="finding info"><strong>分析：</strong>${result.ambiguitiesAnalysis}</div>`;
+  html += `</div>`;
+
+  // ========== 步骤 4：价值观假设 ==========
+  const s4 = step(4);
+  html += `<div class="block">`;
+  html += `<div class="block-header"><span class="step-num">4</span><h3>${s4.name}<span class="en">${s4.en}</span></h3></div>`;
+  html += `<div class="step-intro">${s4.intro}</div>`;
+  if (result.valueAssumptions.length === 0) {
+    html += `<div class="finding info">未检测到明显的价值观冲突假设</div>`;
+  } else {
+    result.valueAssumptions.forEach(va => {
+      html += `<div class="finding info"><strong>价值冲突：${va.values[0]} vs ${va.values[1]}</strong> <span class="tag tag-assumption">价值观预设</span>`;
+      html += `<div class="detail">${va.detail}</div></div>`;
+    });
+  }
+  html += `<div class="finding info"><strong>分析：</strong>${result.valueAssumptionsAnalysis}</div>`;
+  html += `</div>`;
+
+  // ========== 步骤 5：描述性假设 ==========
+  const s5 = step(5);
+  html += `<div class="block">`;
+  html += `<div class="block-header"><span class="step-num">5</span><h3>${s5.name}<span class="en">${s5.en}</span></h3></div>`;
+  html += `<div class="step-intro">${s5.intro}</div>`;
+  if (result.descriptiveAssumptions.length === 0) {
+    html += `<div class="finding good">未发现明显的未陈述描述性假设</div>`;
+  } else {
+    result.descriptiveAssumptions.forEach(da => {
+      html += `<div class="finding warn"><span class="tag tag-assumption">${da.label}</span> ${da.text}`;
+      html += `<div class="detail">${da.detail}</div></div>`;
+    });
+  }
+  html += `<div class="finding info"><strong>分析：</strong>${result.descriptiveAssumptionsAnalysis}</div>`;
+  html += `</div>`;
+
+  // ========== 步骤 6：逻辑谬误 ==========
+  const s6 = step(6);
+  html += `<div class="block">`;
+  html += `<div class="block-header"><span class="step-num">6</span><h3>${s6.name}<span class="en">${s6.en}</span></h3></div>`;
+  html += `<div class="step-intro">${s6.intro}</div>`;
+  if (result.fallacies.length === 0) {
+    html += `<div class="finding good">未检测到明显的逻辑谬误</div>`;
+  } else {
+    html += `<div style="margin-bottom:10px;">`;
+    result.fallacies.forEach(f => {
+      html += `<span class="tag tag-fallacy" style="margin:3px;" title="${f.detail}">${f.name}</span>`;
+    });
+    html += `</div>`;
+    result.fallacies.forEach(f => {
+      html += `<div class="finding bad"><strong>${f.name}</strong>：${f.detail}`;
+      if (f.example) html += `<div class="detail">示例：「${f.example}」</div>`;
+      html += `</div>`;
+    });
+  }
+  html += `<div class="finding ${result.fallacies.length === 0 ? 'good' : result.fallacies.length <= 2 ? 'warn' : 'bad'}"><strong>分析：</strong>${result.fallaciesAnalysis}</div>`;
+  html += `</div>`;
+
+  // ========== 步骤 7：证据质量 ==========
+  const s7 = step(7);
+  html += `<div class="block">`;
+  html += `<div class="block-header"><span class="step-num">7</span><h3>${s7.name}<span class="en">${s7.en}</span></h3></div>`;
+  html += `<div class="step-intro">${s7.intro}</div>`;
+  if (result.evidence.length === 0) {
+    html += `<div class="finding bad">未检测到任何类型的证据引用</div>`;
+  } else {
+    html += `<div style="margin-bottom:10px;">`;
+    result.evidence.forEach(et => {
+      const tagCls = et.weight >= 0.5 ? 'tag-good' : et.weight >= 0.3 ? 'tag-evidence' : 'tag-neutral';
+      html += `<span class="tag ${tagCls}" style="margin:3px;">${et.type} (权重 ${(et.weight*100).toFixed(0)}%)</span>`;
+    });
+    html += `</div>`;
+    result.evidence.forEach(et => {
+      const cls = et.weight >= 0.5 ? 'good' : et.weight >= 0.3 ? 'warn' : 'bad';
+      html += `<div class="finding ${cls}"><strong>${et.type}</strong>`;
+      html += `<div class="detail">${et.detail}</div></div>`;
+    });
+  }
+  html += `<div class="finding ${result.evidence.length >= 2 ? 'good' : result.evidence.length === 1 ? 'warn' : 'bad'}"><strong>评估：</strong>${result.evidenceAnalysis}</div>`;
+  html += `</div>`;
+
+  // ========== 步骤 8：替代原因 ==========
+  const s8 = step(8);
+  html += `<div class="block">`;
+  html += `<div class="block-header"><span class="step-num">8</span><h3>${s8.name}<span class="en">${s8.en}</span></h3></div>`;
+  html += `<div class="step-intro">${s8.intro}</div>`;
+  if (result.rivalCauses.length === 0) {
+    html += `<div class="finding info">文中未涉及明显的因果关系推断，此步骤不适用</div>`;
+  } else {
+    result.rivalCauses.forEach(rc => {
+      html += `<div class="finding info"><strong>• ${rc.cause}</strong>`;
+      html += `<div class="detail">${rc.detail}</div></div>`;
+    });
+  }
+  html += `<div class="finding info"><strong>分析：</strong>${result.rivalCausesAnalysis}</div>`;
+  html += `</div>`;
+
+  // ========== 步骤 9：统计陷阱 ==========
+  const s9 = step(9);
+  html += `<div class="block">`;
+  html += `<div class="block-header"><span class="step-num">9</span><h3>${s9.name}<span class="en">${s9.en}</span></h3></div>`;
+  html += `<div class="step-intro">${s9.intro}</div>`;
+  if (result.statsIssues.length === 0) {
+    html += `<div class="finding good">未检测到明显的统计陷阱</div>`;
+  } else {
+    result.statsIssues.forEach(si => {
+      html += `<div class="finding warn"><strong>⚠ ${si.issue}</strong>`;
+      html += `<div class="detail">${si.detail}</div></div>`;
+    });
+  }
+  html += `<div class="finding ${result.statsIssues.length === 0 ? 'good' : result.statsIssues.length <= 2 ? 'warn' : 'bad'}"><strong>分析：</strong>${result.statsAnalysis}</div>`;
+  html += `</div>`;
+
+  // ========== 步骤 10：遗漏信息 ==========
+  const s10 = step(10);
+  html += `<div class="block">`;
+  html += `<div class="block-header"><span class="step-num">10</span><h3>${s10.name}<span class="en">${s10.en}</span></h3></div>`;
+  html += `<div class="step-intro">${s10.intro}</div>`;
+  result.omittedInfo.forEach(oi => {
+    html += `<div class="finding info"><strong>• ${oi.info}</strong>`;
+    html += `<div class="detail">${oi.detail}</div></div>`;
+  });
+  html += `<div class="finding info"><strong>分析：</strong>${result.omittedAnalysis}</div>`;
+  html += `</div>`;
+
+  // ========== 步骤 11：替代结论 ==========
+  const s11 = step(11);
+  html += `<div class="block">`;
+  html += `<div class="block-header"><span class="step-num">11</span><h3>${s11.name}<span class="en">${s11.en}</span></h3></div>`;
+  html += `<div class="step-intro">${s11.intro}</div>`;
+  result.altConclusions.forEach(ac => {
+    html += `<div class="finding info"><strong>${ac.type}</strong>`;
+    html += `<div class="detail">${ac.detail}</div></div>`;
+  });
+  html += `<div class="finding info"><strong>分析：</strong>${result.altConclusionsAnalysis}</div>`;
+  html += `</div>`;
+
+  // ========== Meta ==========
+  html += `<div class="meta-row">`;
+  html += `<span>分析框架：${FRAMEWORK.name}（${FRAMEWORK.edition}）</span>`;
+  html += `<span>作者：${FRAMEWORK.author}</span>`;
+  html += `<span>分析时间：${new Date().toLocaleString('zh-CN')}</span>`;
+  html += `</div>`;
+  html += `<div class="meta-row" style="margin-top:4px;">`;
+  html += `<span style="font-size:12px;color:var(--text-muted);">注：本工具基于文本模式匹配进行初步分析，结果仅供参考。深度批判性思维仍需人工阅读和独立思考。</span>`;
+  html += `</div>`;
+
+  document.getElementById('report').innerHTML = html;
+  document.getElementById('report').classList.add('visible');
+  document.getElementById('status').style.display = 'none';
+}
+
+// =====================================================================
+// 事件绑定
+// =====================================================================
+
+document.getElementById('analyzeBtn').addEventListener('click', () => {
+  const text = document.getElementById('contentInput').value;
+  if (!text || text.trim().length < 50) {
+    const st = document.getElementById('status');
+    st.className = 'status error';
+    st.textContent = '请粘贴至少 50 字的内容再进行分析。';
+    st.style.display = 'block';
+    return;
+  }
+  const st = document.getElementById('status');
+  st.className = 'status loading';
+  st.textContent = '正在逐步骤分析中...';
+  st.style.display = 'block';
+
+  setTimeout(() => {
+    const result = analyze(text);
+    renderReport(result);
+    document.getElementById('report').scrollIntoView({ behavior: 'smooth' });
+  }, 200);
+});
+
+document.getElementById('fetchBtn').addEventListener('click', async () => {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) {
+    const st = document.getElementById('status');
+    st.className = 'status error';
+    st.textContent = '请输入有效的 URL。';
+    st.style.display = 'block';
+    return;
+  }
+  const st = document.getElementById('status');
+  st.className = 'status loading';
+  st.textContent = '正在尝试抓取网页内容...';
+  st.style.display = 'block';
+
+  try {
+    const proxies = [
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+      `https://corsproxy.io/?${encodeURIComponent(url)}`,
+    ];
+    let html = null;
+    for (const proxy of proxies) {
+      try {
+        const resp = await fetch(proxy, { signal: AbortSignal.timeout(12000) });
+        if (resp.ok) { html = await resp.text(); break; }
+      } catch(e) { continue; }
+    }
+    if (html) {
+      const div = document.createElement('div');
+      div.innerHTML = html;
+      const text = (div.textContent || div.innerText || '').replace(/\s{3,}/g, '\n\n').trim();
+      document.getElementById('contentInput').value = text.slice(0, 20000);
+      st.className = 'status info';
+      st.textContent = `抓取成功！获取约 ${text.length} 字符。已自动填入文本框，请点击「开始分析」。`;
+      st.style.display = 'block';
+    } else {
+      throw new Error('所有 CORS 代理均不可用');
+    }
+  } catch(e) {
+    st.className = 'status error';
+    st.textContent = `自动抓取失败：${e.message}。请手动复制网页内容并粘贴到文本框中。`;
+    st.style.display = 'block';
+  }
+});
+
+document.getElementById('demoBtn').addEventListener('click', () => {
+  document.getElementById('contentInput').value = DEMO_TEXT;
+  const st = document.getElementById('status');
+  st.className = 'status info';
+  st.textContent = '已加载示例文本（关于短视频与青少年注意力的论证），点击「开始分析」查看完整的 11 步骤分析报告。';
+  st.style.display = 'block';
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  document.getElementById('contentInput').value = '';
+  document.getElementById('urlInput').value = '';
+  document.getElementById('report').classList.remove('visible');
+  document.getElementById('report').innerHTML = '';
+  document.getElementById('status').style.display = 'none';
+});
+
+document.getElementById('contentInput').addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    document.getElementById('analyzeBtn').click();
+  }
+});
+
+// =====================================================================
+// 示例文本
+// =====================================================================
+
+const DEMO_TEXT = `近日，某研究机构发布报告称，短视频平台导致青少年注意力显著下降。报告指出，调查了2000名12-18岁的青少年，发现每天使用短视频超过2小时的青少年，在注意力测试中的得分比不使用短视频的青少年低30%。专家认为，短视频的快速切换机制会重塑青少年大脑的奖励回路，从而不可逆地损害注意力。该机构建议学校和家长全面禁止青少年使用短视频平台。
+
+"我们必须采取行动了，"该机构负责人表示，"现在几乎所有孩子都在刷短视频，教育质量必然会持续下滑。有人可能会说短视频也有教育价值，但这种说法显然是忽视了短视频对大脑的损害，是站不住脚的。"
+
+据该机构研究团队的张教授介绍，他们在实验中观察到的现象令人震惊——短视频上瘾的青少年就像被电子毒品控制了一样。问题是，我们是否应该全面禁止青少年使用短视频？考虑到现在的趋势，全面禁止是唯一有效的选择。`;
+
+</script>
+</body>
+</html>
